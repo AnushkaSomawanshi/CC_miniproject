@@ -10,8 +10,8 @@ Pillow==10.0.0
 # AWS S3 Storage Integration
 boto3==1.28.25
 
-# MySQL Database Connector
-pymysql==1.1.0
+# MongoDB Database Connector
+pymongo==4.5.0
 
 # Additional helpful libraries
 werkzeug==2.3.7

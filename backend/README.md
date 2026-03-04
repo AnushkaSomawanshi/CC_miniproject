@@ -1,14 +1,15 @@
 # Cloud-Based Image Processing and Storage Platform - Backend
 
-A Flask-based backend server for processing images and storing them in AWS S3 with MySQL database integration.
+A Flask-based backend server for processing images and storing them in AWS S3 with MongoDB database integration.
 
 ## 🎯 Project Overview
 
 This backend system provides a complete solution for:
+
 - Accepting image uploads from frontend
 - Processing images (resize, compress)
 - Storing images in AWS S3
-- Saving metadata in MySQL database (AWS RDS)
+- Saving metadata in MongoDB database (local)
 - Providing RESTful API endpoints
 
 ## 📁 Project Structure
@@ -18,7 +19,7 @@ backend/
 │
 ├── app.py                  # Main Flask application server
 ├── image_processor.py      # Image processing logic (Pillow)
-├── database.py            # MySQL database operations (pymysql)
+├── database.py            # MongoDB database operations (pymongo)
 ├── s3_upload.py           # AWS S3 upload functionality (boto3)
 ├── requirements.txt       # Python dependencies
 └── temp_uploads/          # Temporary storage (auto-created)
@@ -33,9 +34,9 @@ backend/
    - S3 bucket created
    - IAM user with S3 access permissions
    - Access Key ID and Secret Access Key
-3. **MySQL Database** (AWS RDS or local):
-   - Database created
-   - Connection credentials available
+3. **MongoDB** (local):
+   - MongoDB installed and running on localhost:27017
+   - No authentication required for local development
 
 ### Step 1: Install Python Dependencies
 
@@ -47,11 +48,12 @@ pip install -r requirements.txt
 ```
 
 **Required packages:**
+
 - flask - Web framework
 - flask-cors - CORS support for frontend
 - Pillow - Image processing
 - boto3 - AWS S3 integration
-- pymysql - MySQL database connector
+- pymongo - MongoDB database connector
 - werkzeug - File handling utilities
 - python-dotenv - Environment variable management
 
@@ -68,12 +70,9 @@ AWS_SECRET_ACCESS_KEY=your-secret-access-key
 AWS_REGION=us-east-1
 S3_BUCKET_NAME=your-bucket-name
 
-# MySQL Database Configuration
-DB_HOST=your-rds-endpoint.rds.amazonaws.com
-DB_USER=admin
-DB_PASSWORD=your-database-password
+# MongoDB Database Configuration
+MONGODB_URI=mongodb://localhost:27017/
 DB_NAME=image_storage
-DB_PORT=3306
 ```
 
 **Option B: Modify Configuration Files**
@@ -81,6 +80,7 @@ DB_PORT=3306
 Edit the configuration in each file:
 
 **s3_upload.py** (lines 13-18):
+
 ```python
 AWS_CONFIG = {
     'access_key': 'your-access-key-id',
@@ -90,15 +90,11 @@ AWS_CONFIG = {
 }
 ```
 
-**database.py** (lines 12-18):
+**database.py** (lines 12-14):
+
 ```python
-DB_CONFIG = {
-    'host': 'your-rds-endpoint.rds.amazonaws.com',
-    'user': 'admin',
-    'password': 'your-password',
-    'database': 'image_storage',
-    'port': 3306
-}
+MONGODB_URI = os.environ.get('MONGODB_URI', 'mongodb://localhost:27017/')
+DB_NAME = os.environ.get('DB_NAME', 'image_storage')
 ```
 
 ### Step 3: Set Up AWS S3 Bucket
@@ -109,63 +105,65 @@ DB_CONFIG = {
    - Add CORS configuration if needed
 
 **Sample CORS Configuration for S3:**
+
 ```json
 [
-    {
-        "AllowedHeaders": ["*"],
-        "AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
-        "AllowedOrigins": ["*"],
-        "ExposeHeaders": []
-    }
+  {
+    "AllowedHeaders": ["*"],
+    "AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
+    "AllowedOrigins": ["*"],
+    "ExposeHeaders": []
+  }
 ]
 ```
 
 3. **Create IAM policy** for S3 access:
+
 ```json
 {
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Effect": "Allow",
-            "Action": [
-                "s3:PutObject",
-                "s3:GetObject",
-                "s3:DeleteObject"
-            ],
-            "Resource": "arn:aws:s3:::your-bucket-name/*"
-        }
-    ]
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::your-bucket-name/*"
+    }
+  ]
 }
 ```
 
-### Step 4: Set Up MySQL Database
+### Step 4: Set Up MongoDB Database
 
-1. **Create database** (if not exists):
-```sql
-CREATE DATABASE image_storage;
-```
+1. **Install MongoDB** (if not already installed):
+   - Download from: https://www.mongodb.com/try/download/community
+   - Or use package manager:
+     - Windows: `choco install mongodb`
+     - Mac: `brew install mongodb-community`
+     - Linux: `sudo apt-get install mongodb`
 
-2. **Grant permissions** to your user:
-```sql
-GRANT ALL PRIVILEGES ON image_storage.* TO 'admin'@'%';
-FLUSH PRIVILEGES;
-```
+2. **Start MongoDB service**:
+   - Windows: `net start MongoDB`
+   - Mac/Linux: `sudo systemctl start mongod` or `brew services start mongodb-community`
 
-3. **Initialize database table**:
+3. **Initialize database collection**:
+
 ```bash
 python database.py
 ```
 
-This will create the `images` table with the following structure:
-```sql
-CREATE TABLE images (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    file_name VARCHAR(255) NOT NULL,
-    original_size INT NOT NULL,
-    processed_size INT NOT NULL,
-    upload_time DATETIME NOT NULL,
-    image_url VARCHAR(500) NOT NULL
-);
+This will create the `images` collection with automatic indexing on `upload_time` and `file_name` fields.
+
+**Document structure:**
+
+```json
+{
+  "_id": "ObjectId(...)",
+  "file_name": "image.jpg",
+  "original_size": 1234567,
+  "processed_size": 654321,
+  "upload_time": "2026-03-04T10:30:00",
+  "image_url": "https://s3.amazonaws.com/..."
+}
 ```
 
 ### Step 5: Run the Server
@@ -179,6 +177,7 @@ python app.py
 The server will start on: **http://0.0.0.0:5000**
 
 You should see output like:
+
 ```
 🚀 Cloud-Based Image Processing and Storage Platform
 ✓ Database initialized
@@ -189,11 +188,13 @@ You should see output like:
 ## 📡 API Endpoints
 
 ### 1. Home / API Info
+
 **GET** `/`
 
 Returns basic API information and available endpoints.
 
 **Response:**
+
 ```json
 {
     "message": "Cloud-Based Image Processing and Storage Platform API",
@@ -204,24 +205,28 @@ Returns basic API information and available endpoints.
 ```
 
 ### 2. Health Check
+
 **GET** `/health`
 
 Checks if the server is running.
 
 **Response:**
+
 ```json
 {
-    "status": "healthy",
-    "timestamp": "2026-03-04T10:30:00"
+  "status": "healthy",
+  "timestamp": "2026-03-04T10:30:00"
 }
 ```
 
 ### 3. Upload Image
+
 **POST** `/upload`
 
 Uploads and processes an image.
 
 **Request:**
+
 - Content-Type: `multipart/form-data`
 - Form fields:
   - `image` (file, required) - Image file to upload
@@ -232,6 +237,7 @@ Uploads and processes an image.
   - `quality` (int, optional) - JPEG quality 1-100 (default: 85)
 
 **Response:**
+
 ```json
 {
     "status": "success",
@@ -252,11 +258,13 @@ Uploads and processes an image.
 ```
 
 ### 4. Get All Images
+
 **GET** `/images`
 
 Retrieves metadata for all uploaded images.
 
 **Response:**
+
 ```json
 {
     "status": "success",
@@ -266,22 +274,24 @@ Retrieves metadata for all uploaded images.
 ```
 
 ### 5. Get Image by ID
+
 **GET** `/image/<id>`
 
 Retrieves metadata for a specific image.
 
 **Response:**
+
 ```json
 {
-    "status": "success",
-    "image": {
-        "id": 1,
-        "file_name": "20260304_a1b2c3d4.jpg",
-        "original_size": "1.2MB",
-        "processed_size": "450.23KB",
-        "upload_time": "2026-03-04T10:30:00",
-        "image_url": "https://..."
-    }
+  "status": "success",
+  "image": {
+    "id": 1,
+    "file_name": "20260304_a1b2c3d4.jpg",
+    "original_size": "1.2MB",
+    "processed_size": "450.23KB",
+    "upload_time": "2026-03-04T10:30:00",
+    "image_url": "https://..."
+  }
 }
 ```
 
@@ -290,6 +300,7 @@ Retrieves metadata for a specific image.
 ### Using cURL
 
 **Upload an image:**
+
 ```bash
 curl -X POST http://localhost:5000/upload \
   -F "image=@path/to/image.jpg" \
@@ -300,6 +311,7 @@ curl -X POST http://localhost:5000/upload \
 ```
 
 **Get all images:**
+
 ```bash
 curl http://localhost:5000/images
 ```
@@ -335,16 +347,18 @@ your-bucket-name/
 **Error:** `Database connection failed`
 
 **Solutions:**
-1. Verify MySQL is running
-2. Check database credentials in configuration
-3. Ensure database exists
-4. Check firewall/security group settings for RDS
+
+1. Verify MongoDB is running (check with `mongo --version` or `mongosh`)
+2. Check MongoDB service status
+3. Ensure MongoDB is listening on localhost:27017
+4. Check connection string in .env file
 
 ### S3 Upload Issues
 
 **Error:** `S3 upload failed`
 
 **Solutions:**
+
 1. Verify AWS credentials are correct
 2. Check S3 bucket exists and is accessible
 3. Verify IAM permissions for S3 operations
@@ -355,6 +369,7 @@ your-bucket-name/
 **Error:** `Invalid image` or `Processing error`
 
 **Solutions:**
+
 1. Ensure file is a valid image format
 2. Check file size (max 10MB by default)
 3. Verify Pillow is installed correctly
@@ -365,8 +380,10 @@ your-bucket-name/
 **Error:** `CORS policy blocked`
 
 **Solution:**
+
 - CORS is enabled by default in the Flask app
 - For production, update CORS settings in app.py:
+
 ```python
 CORS(app, resources={r"/*": {"origins": "https://your-frontend-domain.com"}})
 ```
@@ -392,9 +409,9 @@ CORS(app, resources={r"/*": {"origins": "https://your-frontend-domain.com"}})
    - Scan for malware
 
 5. **Database security**
-   - Use prepared statements (already implemented with pymysql)
-   - Restrict database user permissions
-   - Use VPC for RDS
+   - Use parameterized queries (already implemented with pymongo)
+   - Enable MongoDB authentication for production
+   - Use firewalls to restrict database access
 
 6. **S3 security**
    - Use presigned URLs instead of public read
@@ -417,9 +434,7 @@ AWS_REGION=us-east-1
 S3_BUCKET_NAME=your-bucket-name
 
 # Database Configuration
-DB_HOST=localhost
-DB_USER=root
-DB_PASSWORD=your-password
+MONGODB_URI=mongodb://localhost:27017/
 DB_NAME=image_storage
 DB_PORT=3306
 
@@ -429,6 +444,7 @@ UPLOAD_FOLDER=temp_uploads
 ```
 
 To use environment variables, install python-dotenv and add to app.py:
+
 ```python
 from dotenv import load_dotenv
 load_dotenv()
@@ -437,8 +453,9 @@ load_dotenv()
 ## 🎓 College Project Notes
 
 This project demonstrates:
+
 - ✅ Cloud storage integration (AWS S3)
-- ✅ Database management (MySQL/RDS)
+- ✅ Database management (MongoDB)
 - ✅ RESTful API design
 - ✅ Image processing techniques
 - ✅ File handling and validation
@@ -446,6 +463,7 @@ This project demonstrates:
 - ✅ CORS and web security basics
 
 **Recommended Improvements:**
+
 - Add user authentication (JWT tokens)
 - Implement rate limiting
 - Add image format conversion
@@ -464,6 +482,7 @@ This project demonstrates:
 ## 🤝 Support
 
 For issues or questions:
+
 1. Check error messages in console
 2. Review configuration settings
 3. Verify AWS and database credentials

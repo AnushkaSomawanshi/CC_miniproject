@@ -74,8 +74,7 @@ def upload_to_s3(file_path, s3_key, content_type='image/jpeg'):
                 Bucket=bucket_name,
                 Key=s3_key,
                 Body=file_data,
-                ContentType=content_type,
-                ACL='public-read'  # Make the file publicly readable
+                ContentType=content_type
             )
         
         # Generate the public URL

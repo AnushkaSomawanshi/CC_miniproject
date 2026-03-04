@@ -1,7 +1,7 @@
 """
 app.py
 Main Flask application for Cloud-Based Image Processing and Storage Platform.
-This server handles image uploads, processes them, stores them in S3, and saves metadata to MySQL.
+This server handles image uploads, processes them, stores them in S3, and saves metadata to MongoDB.
 """
 
 from flask import Flask, request, jsonify
@@ -385,13 +385,13 @@ if __name__ == '__main__':
     print("="*60)
     print("\n📋 Initializing server components...")
     
-    # Initialize database table
+    # Initialize database collection
     try:
-        database.create_images_table()
+        database.create_images_collection()
         print("✓ Database initialized")
     except Exception as e:
         print(f"⚠️  Warning: Database initialization failed: {str(e)}")
-        print("   Please ensure MySQL is configured correctly")
+        print("   Please ensure MongoDB is running on localhost:27017")
     
     # Check S3 connection
     try:

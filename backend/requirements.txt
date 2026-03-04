@@ -5,7 +5,7 @@ flask==2.3.3
 flask-cors==4.0.0
 
 # Image Processing Library
-Pillow==10.0.0
+Pillow
 
 # AWS S3 Storage Integration
 boto3==1.28.25

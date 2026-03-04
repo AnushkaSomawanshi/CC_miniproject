@@ -1,0 +1,18 @@
+# Flask Backend Dependencies for Cloud Image Processing Platform
+
+# Flask Web Framework
+flask==2.3.3
+flask-cors==4.0.0
+
+# Image Processing Library
+Pillow==10.0.0
+
+# AWS S3 Storage Integration
+boto3==1.28.25
+
+# MySQL Database Connector
+pymysql==1.1.0
+
+# Additional helpful libraries
+werkzeug==2.3.7
+python-dotenv==1.0.0
